@@ -5,7 +5,8 @@ import basicChatEnglish from './translations/basic-chat-en.json' with {type:'jso
 import authEnglish from './translations/auth-en.json' with {type:'json'};
 import navigationEnglish from './translations/navigation-en.json' with {type:'json'};
 import paymentEnglish from './translations/payment-en.json' with {type:'json'};
-const english={...baseEnglish,...marketingEnglish,...experienceEnglish,...basicChatEnglish,...authEnglish,...navigationEnglish,...paymentEnglish};
+import transactionsEnglish from './translations/transactions-en.json' with {type:'json'};
+const english={...baseEnglish,...marketingEnglish,...experienceEnglish,...basicChatEnglish,...authEnglish,...navigationEnglish,...paymentEnglish,...transactionsEnglish};
 let language='id';
 export const getLanguage=()=>language;
 export const getLocale=()=>language==='en'?'en-US':'id-ID';

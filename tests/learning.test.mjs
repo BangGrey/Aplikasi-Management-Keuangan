@@ -41,6 +41,16 @@ test('API uses scoped memory, no financial dataset, and returns proposal only',a
  assert.ok(!calls.some(([key,value])=>key==='table'&&value==='transactions'));
  const payload=calls.find(c=>c[0]==='provider')[1];assert.equal(payload.store,false);assert.equal(payload.text.format.strict,true);
 });
+
+test('AI returns a validated multi-transaction proposal and rejects a single invalid item',async()=>{
+ const items=[{type:'expense',title:'Kopi',amount:5000,category:'Makanan'},{type:'expense',title:'Langganan netflix 1 bulan',amount:75000,category:'Hiburan'}];
+ const {handler,calls}=fixture({intent:{kind:'transactions',transactions:items}});
+ const response=await handler(event);assert.equal(response.statusCode,200);assert.equal(JSON.parse(response.body).transactions.length,2);
+ const payload=calls.find(c=>c[0]==='provider')[1];assert.ok(payload.instructions.includes('masing-masing memiliki nominal'));assert.ok(payload.instructions.includes('1 bulan 75000'));
+ assert.ok(!calls.some(([key,value])=>key==='table'&&value==='transactions'));
+ const invalid=fixture({intent:{kind:'transactions',transactions:[items[0],{...items[1],amount:-1}]}});
+ assert.equal((await invalid.handler(event)).statusCode,502);
+});
 test('API accepts the selected language and retains strict intent validation',async()=>{
  const {handler,calls}=fixture();
  const response=await handler({...event,body:JSON.stringify({text:'record expense shipping 5000',today:date,language:'en'})});
