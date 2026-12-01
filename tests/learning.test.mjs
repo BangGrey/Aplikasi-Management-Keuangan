@@ -27,7 +27,7 @@ test('model output cannot bypass transaction or date validation',()=>{
 function fixture({allowed=true,refuse=false,paidUntil='2026-12-16T12:00:00Z',trialUntil=null,intent={kind:'transaction',type:'expense',title:'Ongkir',amount:5000,category:'Transportasi'}}={}){
  const calls=[];
  const builder={select(){return this},eq(key,value){calls.push([key,value]);return this},order(){return this},single:async()=>({data:{id:'user-a',paid_until:paidUntil,trial_ends_at:trialUntil},error:null}),limit:async()=>({data:[],error:null})};
- const handler=createHandler({now:()=>Date.parse(date+'T12:00:00Z'),apiKey:()=> 'test-only',getAdmin:()=>({auth:{getUser:async()=>({data:{user:{id:'user-a'}},error:null})},rpc:async()=>({data:allowed,error:null}),from(table){calls.push(['table',table]);return builder}}),request:async(url,options)=>{
+ const handler=createHandler({now:()=>Date.parse(date+'T12:00:00Z'),getConfig:()=>({provider:'openai',apiKey:'test-only',model:'gpt-5-mini'}),getAdmin:()=>({auth:{getUser:async()=>({data:{user:{id:'user-a'}},error:null})},rpc:async()=>({data:allowed,error:null}),from(table){calls.push(['table',table]);return builder}}),request:async(url,options)=>{
   calls.push(['provider',JSON.parse(options.body)]);
   return {ok:true,json:async()=>({status:'completed',output:[{type:'message',content:[refuse?{type:'refusal'}:{type:'output_text',text:JSON.stringify(intent)}]}]})};
  }});

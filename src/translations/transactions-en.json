@@ -34,5 +34,12 @@
   "Dari seluruh pemasukan dikurangi seluruh pengeluaran": "All recorded income minus all recorded expenses",
   "Pemasukan & pengeluaran seluruh catatan": "Income & expenses across all records",
   "Pemasukan & pengeluaran pada bulan terpilih": "Income & expenses in the selected month",
-  "Belum ada transaksi dalam periode ini.": "No transactions in this period."
+  "Belum ada transaksi dalam periode ini.": "No transactions in this period.",
+  "Aktifkan AI lanjutan untuk pesan yang belum dipahami": "Use advanced AI for messages the assistant does not understand",
+  "Jika aktif, pesan, memori kategori, dan draf tabungan yang sedang dibuat dikirim ke penyedia AI aplikasi (Groq atau OpenAI), sesuai pengaturan pengelola. Daftar transaksi dan riwayat chat tidak dikirim. Maksimal 50 permintaan/hari per akun.": "When enabled, your message, category memories, and current savings goal draft are sent to the app’s AI provider (Groq or OpenAI), as configured by the operator. Transaction lists and chat history are not sent. Up to 50 requests per day per account.",
+  "Penyedia AI sedang membatasi permintaan. Coba lagi nanti; perintah sederhana tetap dapat dipakai.": "The AI provider is limiting requests. Try again later; simple commands are still available.",
+  "Konfigurasi penyedia AI belum dapat digunakan. Periksa API key, model, dan izin akses di Netlify.": "The AI provider configuration is not usable yet. Check the API key, model, and permissions in Netlify.",
+  "Penyedia AI belum valid. Atur AI_PROVIDER menjadi groq atau openai di Netlify.": "Invalid AI provider. Set AI_PROVIDER to groq or openai in Netlify.",
+  "AI lanjutan belum dikonfigurasi. Tambahkan GROQ_API_KEY pada Netlify.": "Advanced AI is not configured yet. Add GROQ_API_KEY in Netlify.",
+  "AI lanjutan belum dikonfigurasi. Tambahkan OPENAI_API_KEY pada Netlify.": "Advanced AI is not configured yet. Add OPENAI_API_KEY in Netlify."
 }

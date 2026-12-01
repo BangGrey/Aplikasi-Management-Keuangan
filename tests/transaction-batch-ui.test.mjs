@@ -7,6 +7,8 @@ import React,{act} from 'react';
 test('assistant saves separate receipts, preserves shared purchases and duration, and retries a partial batch after reload without duplicates',async()=>{
  const dom=new JSDOM('<div id="root"></div>',{url:'https://tabunganmu.example/'}),previous=new Map();
  dom.window.HTMLElement.prototype.scrollIntoView=function(){};
+ // An older OpenAI-only opt-in does not silently enable the new multi-provider setting.
+ dom.window.localStorage.setItem('kantong-assistant-user-a-ai-enabled','true');
  const calls=[],saved=new Map(),receipts=[],apiCalls=[];let failTitle;
  const aiRows=[{type:'expense',title:'Camilan',amount:8000,category:'Makanan',date:'2026-11-30'},{type:'expense',title:'Langganan musik 1 bulan',amount:45000,category:'Hiburan',date:'2026-11-30'}];
  for(const [key,value] of Object.entries({window:dom.window,document:dom.window.document,navigator:dom.window.navigator,localStorage:dom.window.localStorage,IS_REACT_ACT_ENVIRONMENT:true,fetch:async(...args)=>{apiCalls.push(args);return {ok:true,json:async()=>({kind:'transactions',transactions:aiRows})}}})){
@@ -30,6 +32,8 @@ test('assistant saves separate receipts, preserves shared purchases and duration
   }};
   const mount=async()=>{root=createRoot(document.getElementById('root'));await act(async()=>root.render(React.createElement(LanguageProvider,null,React.createElement(Assistant,props))));await click(document.querySelector('[aria-controls="financial-assistant-panel"]'))};
   await mount();
+  assert.equal(document.querySelector('.learning-settings input[type="checkbox"]').checked,false);
+  assert.ok(document.querySelector('.learning-settings').textContent.includes('Groq atau OpenAI'));
   await submit('beli kopi 5000 dan beli roti 10000');
   assert.equal(calls.length,2);assert.deepEqual(calls.map(r=>r.amount),[5000,10000]);assert.equal(document.querySelectorAll('.transaction-batch-card .chat-receipt').length,2);
   assert.ok(document.querySelector('.transaction-batch-card').textContent.includes('2 dari 2 transaksi tersimpan'));
@@ -55,6 +59,7 @@ test('assistant saves separate receipts, preserves shared purchases and duration
   await submit('tadi aku jajan lagi');proposal=[...document.querySelectorAll('.transaction-batch-card')].at(-1);await click([...proposal.querySelectorAll('button')].find(b=>b.textContent==='Batal'));assert.equal(calls.length,9);
   const language=await server.ssrLoadModule('/src/language.mjs');language.setLanguage('en');
   await submit('buy coffee 5000 and bread 10000');assert.equal(calls.length,11);assert.ok([...document.querySelectorAll('.transaction-batch-card')].at(-1).textContent.includes('2 of 2 transactions saved'));
+  assert.ok(document.querySelector('.learning-settings').textContent.includes('Use advanced AI'));
  }finally{
   if(root)await act(async()=>root.unmount());await server.close();dom.window.close();
   for(const [key,descriptor] of previous){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key]}
