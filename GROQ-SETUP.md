@@ -21,7 +21,7 @@ Di proyek Netlify, buka pengaturan **Environment variables** dan tambahkan:
 
 Pastikan tersedia pada scope **Functions** dan deploy context **Production**. Jika ingin menguji Deploy Preview, isi juga pada context tersebut. Jangan beri awalan `VITE_` pada key. Variabel Supabase yang sudah ada tetap diperlukan.
 
-Simpan lalu **deploy ulang** agar Functions mendapat konfigurasi baru. Tidak ada migrasi SQL baru untuk pergantian penyedia ini; migrasi asisten, Premium, dan learning yang sudah digunakan aplikasi tetap berlaku.
+Simpan lalu **deploy ulang** agar Functions mendapat konfigurasi baru. Pergantian penyedia sendiri tidak memerlukan SQL tambahan. Untuk fitur edit/hapus transaksi dan memori perintah, jalankan `supabase/assistant-transactions-memory.sql` setelah migrasi asisten, Premium, trial Premium dan learning.
 
 `AI_PROVIDER=groq` menggunakan hanya key Groq. Key OpenAI yang mungkin masih tersimpan tidak akan dipakai sebagai pengganti saat Groq bermasalah atau kehabisan kuota. Jika ingin memilih OpenAI secara manual di kemudian hari, gunakan `AI_PROVIDER=openai`, `OPENAI_API_KEY`, dan `OPENAI_MODEL`.
 
@@ -40,7 +40,7 @@ Permintaan AI hanya memuat pesan saat ini, memori kategori, dan draf tabungan ak
 
 ## Kuota dan penanganan gangguan
 
-- Batas internal aplikasi tetap 50 permintaan AI per hari kalender UTC per akun, berlaku untuk trial dan Premium. Percobaan yang mencapai layanan, termasuk yang gagal, menggunakan batas internal tersebut.
+- Batas internal aplikasi tetap 50 permintaan model per hari kalender UTC per akun, berlaku untuk trial dan Premium. Perintah yang berhasil dikenali dari memori pribadi tidak memanggil model atau mengurangi batas tersebut. Percobaan yang mencapai layanan, termasuk yang gagal, menggunakan batas internal tersebut.
 - Groq membatasi permintaan/token pada tingkat organisasi, sehingga kuota penyedia dibagi seluruh pengguna aplikasi. Membuat key tambahan tidak menambah kuota organisasi.
 - Jika Groq mengembalikan HTTP 429, aplikasi memberi pesan batas permintaan; tidak melakukan percobaan otomatis atau beralih ke OpenAI. Perintah lokal tetap tersedia.
 - Respons terpotong, JSON tidak valid, penolakan model, dan nominal yang tidak valid tidak menjadi usulan transaksi.

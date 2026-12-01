@@ -14,5 +14,6 @@ export default function useLearning(db, session, onCorrect) {
     if (session) {const results = await Promise.all([db.from('assistant_memories').delete().eq('user_id', session.user.id), db.from('assistant_suggestions').delete().eq('user_id', session.user.id)]);if (results.some((r) => r.error)) throw Error(tr("Belum dapat menghapus semua memori. Coba lagi."));}
     setMemories([]);if (!session) localStorage.removeItem(key);
   }
-  return { memories, knowledge, error, ready, learn, forget };
+  function acceptCorrection(transaction){setMemories(rows=>remember(rows,transaction,transaction.category));}
+  return { memories, knowledge, error, ready, learn, forget,acceptCorrection };
 }
