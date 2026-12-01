@@ -16,6 +16,7 @@ test('cloud command memory is private, runs before quota/provider configuration,
  user='account-b';assert.equal((await handler(event())).statusCode,503,'one account cannot reuse another account’s memory');
  user='account-a';assert.equal((await handler(event('tolong catat camilan sembilan ribu'))).statusCode,503,'a different amount is never replaced by a remembered amount');
  assert.equal((await handler(event(undefined,{goalDraft:{title:'Rumah',target:null,initialSaved:0}}))).statusCode,503,'unfinished drafts cannot reuse a context-free answer');
+ assert.equal((await handler(event(undefined,{categoryDraft:{category:'Belanja',fromCategory:'Lainnya',type:null}}))).statusCode,503,'a category follow-up cannot reuse a context-free answer');
  store.clear();assert.equal((await handler(event())).statusCode,503,'deleted command memory cannot be replayed by the server');
 });
 

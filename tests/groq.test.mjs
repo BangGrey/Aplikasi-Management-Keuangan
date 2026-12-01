@@ -6,7 +6,7 @@ import {createHandler} from '../netlify/functions/assistant-ai.mjs';
 const date='2026-12-01',secret='test-groq-secret',config={provider:'groq',apiKey:secret,keyName:'GROQ_API_KEY',model:'openai/gpt-oss-20b'};
 const event={httpMethod:'POST',headers:{authorization:'Bearer user-token'},body:JSON.stringify({text:'tolong catat camilan delapan ribu',today:date})};
 const transaction={kind:'transaction',type:'expense',title:'Camilan',amount:8000,category:'Makanan'};
-function fixture({intent=transaction,status=200,finish='stop',content,refusal,toolCalls,profile={id:'user-a',paid_until:'2026-12-15T00:00:00Z'},allowed=true,configuration=config}={}){
+function fixture({intent=transaction,status=200,finish='stop',content,refusal,toolCalls,errorBody,profile={id:'user-a',paid_until:'2026-12-15T00:00:00Z'},allowed=true,configuration=config}={}){
  const calls=[];
  const handler=createHandler({now:()=>Date.parse(date+'T12:00:00Z'),getConfig:()=>configuration,getAdmin:()=>({
   auth:{getUser:async()=>({data:{user:{id:'user-a'}},error:null})},
@@ -14,7 +14,7 @@ function fixture({intent=transaction,status=200,finish='stop',content,refusal,to
   from(table){calls.push({table});return {select(){return this},eq(key,value){calls.push({key,value});return this},order(){return this},single:async()=>({data:profile,error:null}),limit:async()=>({data:table==='assistant_memories'?[{term:'camilan',type:'expense',category:'Makanan'}]:[],error:null})}}
  }),request:async(url,options)=>{
   calls.push({url,headers:options.headers,payload:JSON.parse(options.body)});
-  return {ok:status===200,status,json:async()=>{assert.equal(status,200,'Upstream error details must never be read or returned');return {choices:[{finish_reason:finish,message:{content:content===undefined?JSON.stringify(intent):content,refusal,tool_calls:toolCalls}}]}}};
+  return {ok:status===200,status,json:async()=>{if(status!==200)return errorBody||{error:{message:secret+' private upstream details'}};return {choices:[{finish_reason:finish,message:{content:content===undefined?JSON.stringify(intent):content,refusal,tool_calls:toolCalls}}]}}};
  }});
  return {handler,calls};
 }
@@ -56,6 +56,15 @@ test('Groq returns multiple transactions, bounded goal drafts, and queries throu
  }
 });
 
+test('AI category-list follow-ups receive only the bounded category draft and return a multi-record change proposal',async()=>{
+ const intent={kind:'transaction_categories',targets:['Baby care set termo','Bantal menyusui','Handuk bayi'],category:'Belanja',source_category:'Lainnya',type:null};
+ const {handler,calls}=fixture({intent});
+ const body={text:'berikut daftar namanya: Baby care set termo, Bantal menyusui, Handuk bayi',today:date,categoryDraft:{category:'Belanja',fromCategory:'Lainnya',type:null,untrusted:'must not be included'}};
+ const response=await handler({...event,body:JSON.stringify(body)});assert.equal(response.statusCode,200);assert.equal(JSON.parse(response.body).change.targets.length,3);
+ const prompt=calls.find(call=>call.url).payload.messages[0].content;assert.ok(prompt.includes('"category":"Belanja","fromCategory":"Lainnya","type":null'));assert.ok(!prompt.includes('must not be included'));
+ const invalid=fixture();assert.equal((await invalid.handler({...event,body:JSON.stringify({...body,categoryDraft:{category:'fake'}})})).statusCode,400);assert.ok(!invalid.calls.some(call=>call.url||call.quota));
+});
+
 test('missing Groq credentials, expired Premium, and exhausted account quota stop before inference',async()=>{
  const missing=fixture({configuration:{...config,apiKey:''}}),missingResponse=await missing.handler(event);
  assert.equal(missingResponse.statusCode,503);assert.ok(missingResponse.body.includes('GROQ_API_KEY'));assert.ok(!missing.calls.some(c=>c.url||c.quota));
@@ -66,11 +75,34 @@ test('missing Groq credentials, expired Premium, and exhausted account quota sto
 });
 
 test('provider quota and configuration errors are clear and never trigger a paid fallback or leak credentials',async()=>{
- for(const [status,expected] of [[429,429],[400,503],[401,503],[403,503],[404,503],[500,502]]){
+ for(const [status,expected] of [[429,429],[400,502],[401,503],[403,503],[404,503],[500,502]]){
   const {handler,calls}=fixture({status}),response=await handler(event);assert.equal(response.statusCode,expected);
   const inference=calls.filter(c=>c.url);assert.equal(inference.length,1);assert.ok(inference[0].url.includes('api.groq.com'));assert.ok(!response.body.includes(secret));
   assert.ok(!response.body.includes('user-token'));assert.ok(!response.body.includes('Bearer'));
  }
+});
+
+test('provider errors distinguish bad credentials, denied models, malformed requests and output failures without exposing details',async()=>{
+ for(const [status,code,message,expected] of [
+  [401,'invalid_api_key','bad key '+secret,'AI_KEY_INVALID'],
+  [403,'model_permission_blocked_org','private organisation text','AI_MODEL_PERMISSION'],
+  [404,'model_not_found','private project text','AI_MODEL_UNAVAILABLE'],
+  [400,'invalid_request_error','schema response_format unsupported '+secret,'AI_REQUEST_FORMAT'],
+  [400,'json_validate_failed','failed_generation private message','AI_OUTPUT_INVALID'],
+  [400,'invalid_request_error','malformed request '+secret,'AI_REQUEST_INVALID'],
+ ]){
+  const {handler}=fixture({status,errorBody:{error:{code,message}}}),response=await handler(event),data=JSON.parse(response.body);
+  assert.equal(data.errorCode,expected);assert.equal(data.providerStatus,status);assert.ok(!response.body.includes(secret));assert.ok(!response.body.includes('private'));
+ }
+});
+
+test('Groq schema uses portable nullable arrays while application validation still limits batch sizes',async()=>{
+ const {handler,calls}=fixture();await handler(event);
+ const schema=calls.find(call=>call.payload)?.payload.response_format.json_schema.schema;
+ assert.deepEqual(schema.required.sort(),Object.keys(schema.properties).sort());assert.equal(schema.additionalProperties,false);
+ assert.ok(schema.properties.transactions.anyOf.some(node=>node.type==='array'));assert.ok(schema.properties.transactions.anyOf.some(node=>node.type==='null'));
+ assert.ok(!JSON.stringify(schema).includes('maxItems'));assert.ok(!JSON.stringify(schema).includes('minItems'));
+ const excessive=fixture({intent:{kind:'transactions',transactions:Array(21).fill(transaction)}});assert.equal((await excessive.handler(event)).statusCode,502);
 });
 
 test('truncated, refused, tool-calling, malformed and financially invalid Groq outputs cannot become proposals',async()=>{

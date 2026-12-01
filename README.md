@@ -209,3 +209,22 @@ Jalankan **[supabase/assistant-transactions-memory.sql](supabase/assistant-trans
 - Di Memori & AI lanjutan, lihat jumlah memori perintah, indikator lokal/model/memori dan tombol **Hapus memori perintah**. Hanya pemilik dapat membaca/menghapus memorinya; klien tidak dapat menulis hasil model ke tabel cloud. Tidak ada pembagian perintah pribadi ke akun lain.
 
 Pengujian otomatis mencakup PostgreSQL/RLS, konfirmasi/pemilihan catatan, snapshot usang, respons hilang, pengulangan aman, cache antar hari, pergantian akun, dan cache sebelum kuota API. Layanan Supabase/Groq nyata perlu diuji setelah migrasi dan kredensial pemilik proyek terpasang.
+
+### Perubahan kategori banyak transaksi dan pesan lanjutan
+
+Perubahan kategori beberapa nama dapat diproses lokal, termasuk percakapan dua langkah:
+
+1. `Saya ingin mengubah beberapa kategori transaksi dari Lainnya menjadi Belanja.`
+2. `Berikut daftar nama transaksi yang mau saya ubah kategorinya: Baby care set termo, Bantal menyusui, Handuk bayi`
+
+Atau satu pesan: `Ubah kategori Baby care set termo, Bantal menyusui, Handuk bayi dari Lainnya menjadi Belanja`.
+
+Kategori sumber/tujuan disimpan sebagai draf pribadi di browser agar daftar nama pada pesan berikutnya tidak kehilangan konteks. Draf bertahan setelah reload; Batal menghapus draf. Percakapan lama yang meminta daftar nama dapat dipakai untuk memulihkan konteks pada pemuatan pertama setelah pembaruan ini. Pesan transaksi lain tetap dapat diproses tanpa terserap oleh draf kategori.
+
+Pratinjau menampilkan nama, tanggal, jenis, nominal dan kategori. Hanya nama pada daftar yang cocok dengan kategori sumber yang ditawarkan; catatan lain dan kategori yang sudah berbeda tidak diubah. Pengguna dapat menghapus centang. Nama yang hanya cocok secara samar dengan beberapa judul perlu dipilih secara eksplisit. Daftar menerima maksimal 20 nama dan pratinjau maksimal 100 catatan; nama dengan koma atau kata dan dapat diapit tanda kutip.
+
+Untuk penerapan nanti, jalankan **[supabase/assistant-bulk-categories.sql](supabase/assistant-bulk-categories.sql)** setelah `assistant-transactions-memory.sql`. RPC menjalankan kelompok terpilih secara atomik, mempertahankan nominal/jenis, memeriksa pemilik dan snapshot, serta memakai ID operasi tetap. Jika satu catatan berubah atau izin tidak cocok, seluruh kelompok dibatalkan. Respons hilang dapat dicoba ulang tanpa menggandakan koreksi kategori atau menimpa perubahan yang terjadi kemudian.
+
+Hasil model juga dapat memakai intent `transaction_categories`. Konteks kategori yang dikirim hanya memuat kategori tujuan, kategori sumber dan jenis; daftar transaksi database tidak dikirim. Hasil yang bergantung pada draf kategori tidak dimasukkan ke memori perintah umum agar daftar yang sama tidak memakai tujuan yang salah pada percakapan berikutnya.
+
+Penolakan provider kini dibedakan menjadi key tidak valid, izin model, model tidak tersedia, format permintaan, format jawaban, dan kuota. Respons publik hanya memuat pesan tetap, `errorCode` dan status HTTP penyedia, tanpa menyalin pesan provider, prompt, atau key. HTTP 400 tidak lagi otomatis disebut masalah key. Skema Groq memakai array nullable melalui anyOf tanpa minItems/maxItems; batas jumlah tetap diperiksa oleh aplikasi. Tidak ada fallback berbayar atau percobaan ulang model secara otomatis.

@@ -12,6 +12,7 @@ export function replayCommand(intent,text,today){
   const kind=intent?.kind;
   if(kind==='transaction')return validateIntent({...intent.transaction,kind},today);
   if(kind==='transactions')return validateIntent({kind,transactions:intent.transactions},today);
+  if(kind==='transaction_categories')return validateIntent({kind,targets:intent.change.targets,category:intent.change.category,source_category:intent.change.fromCategory,type:intent.change.type},today);
   if(['transaction_update','transaction_delete'].includes(kind))return validateIntent({kind,title:intent.mutation.target,type:intent.mutation.type,amount:intent.mutation.amount,category:intent.mutation.category},today);
   if(kind==='savings_deposit')return validateIntent({kind,title:intent.deposit.target,amount:intent.deposit.amount},today);
   if(kind==='savings_create')return validateIntent({kind,title:intent.goal.title,amount:intent.goal.target,initial_saved:intent.goal.initialSaved},today);

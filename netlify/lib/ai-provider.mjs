@@ -1,6 +1,15 @@
 import {schema} from './ai-contract.mjs';
 
 const value=(env,key)=>typeof env[key]==='string'?env[key].trim():'';
+// Groq accepts a JSON Schema subset. Keep length limits in validateIntent rather
+// than depending on optional array constraints at the provider boundary.
+function groqSchema(node){
+ if(Array.isArray(node))return node.map(groqSchema);
+ if(!node||typeof node!=='object')return node;
+ const result=Object.fromEntries(Object.entries(node).filter(([key])=>!['minItems','maxItems'].includes(key)).map(([key,val])=>[key,groqSchema(val)]));
+ if(Array.isArray(result.type)&&result.type.includes('array')){const {type,...rest}=result;return {anyOf:type.map(type=>type==='array'?{...rest,type}:{type})};}
+ return result;
+}
 export function getAIConfig(env=process.env){
  const provider=value(env,'AI_PROVIDER').toLowerCase()||(value(env,'GROQ_API_KEY')?'groq':'openai');
  if(!['groq','openai'].includes(provider))throw Error('Unsupported AI provider');
@@ -13,7 +22,7 @@ export function createAIRequest(config,{instructions,text}){
   url:'https://api.groq.com/openai/v1/chat/completions',
   payload:{model:config.model,messages:[{role:'system',content:instructions},{role:'user',content:text}],
    reasoning_effort:'low',max_completion_tokens:2000,stream:false,
-   response_format:{type:'json_schema',json_schema:{name:'finance_intent',strict:true,schema}}}
+   response_format:{type:'json_schema',json_schema:{name:'finance_intent',strict:true,schema:groqSchema(schema)}}}
  };
  if(config.provider==='openai')return {
   url:'https://api.openai.com/v1/responses',

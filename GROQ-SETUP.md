@@ -50,3 +50,6 @@ Permintaan AI hanya memuat pesan saat ini, memori kategori, dan draf tabungan ak
 Pengujian otomatis menggunakan mock layanan. Panggilan Groq nyata perlu diuji setelah key dipasang oleh pemilik proyek.
 
 Rujukan: [Quickstart](https://console.groq.com/docs/quickstart), [Structured Outputs](https://console.groq.com/docs/structured-outputs), [Rate Limits](https://console.groq.com/docs/rate-limits), [Your Data](https://console.groq.com/docs/your-data).
+
+
+Untuk kategori massal, terapkan juga `supabase/assistant-bulk-categories.sql` setelah `assistant-transactions-memory.sql`. Perintah kategori dengan daftar nama dapat berjalan lokal tanpa panggilan Groq. Jika provider masih gagal, catat `errorCode` yang aman dari respons endpoint; jangan mengirim key. `AI_KEY_INVALID`, `AI_MODEL_PERMISSION` dan `AI_REQUEST_FORMAT` menunjukkan masalah yang berbeda, sehingga tidak semua penolakan meminta penggantian key.

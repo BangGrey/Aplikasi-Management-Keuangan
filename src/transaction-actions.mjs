@@ -2,7 +2,7 @@ import {categories,memoryKey} from './learning.mjs';
 import {parseExpense} from './assistant.mjs';
 
 const aliases={food:'Makanan','food & drinks':'Makanan','makanan dan minuman':'Makanan',shopping:'Belanja',transport:'Transportasi',bills:'Tagihan',entertainment:'Hiburan',health:'Kesehatan',salary:'Gaji',freelance:'Freelance',other:'Lainnya'};
-const categoryFor=value=>categories.find(category=>category.toLowerCase()===value.trim().toLowerCase())||aliases[value.trim().toLowerCase()];
+export const categoryFor=value=>categories.find(category=>category.toLowerCase()===value.trim().toLowerCase())||aliases[value.trim().toLowerCase()];
 export function parseTransactionAction(text){
  if(typeof text!=='string')return null;
  let value=text.trim().replace(/^(?:tolong|mohon|please)\s+/i,'');
